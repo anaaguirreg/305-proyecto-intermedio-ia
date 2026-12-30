@@ -87,7 +87,7 @@ function renderStatCard(card) {
   if (card.badge) {
     const badge = document.createElement('span');
     badge.className = 'card-badge';
-    badge.textContent = card.badge;
+    badge.textContent = card.badge === 'BOTH' ? 'DS3 y DS4' : card.badge; // data code → reader-facing text
     el.appendChild(badge);
   }
 
