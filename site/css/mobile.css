@@ -1,0 +1,285 @@
+/* ══════════════════════════════════════════════════════════════════════
+   MOBILE — loaded last by index.html. Everything here is scoped to small
+   or touch screens; the desktop layout lives in layout.css/components.css.
+   Chart options have their own compact variants (js/render_helpers.js),
+   switched at this same 720px breakpoint.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.nav-toggle { display: none; }
+
+/* Keep Leaflet's internal z-indexes (up to 1000) below the sticky header */
+.leaflet-container { isolation: isolate; }
+
+.map-hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-muted);
+  margin: 0 0 var(--space-xs);
+}
+
+/* Two Sankeys side by side need ~480px each to be readable */
+@media (max-width: 960px) {
+  .sankey-row { flex-direction: column; gap: var(--space-xl); }
+  .sankey-col { width: 100%; }
+}
+
+/* Narrow tablets: links still fit on one line */
+@media (min-width: 721px) and (max-width: 860px) {
+  .nav-links { gap: var(--space-md); }
+  .nav-links a, .nav-logo { white-space: nowrap; }
+}
+
+@media (max-width: 720px) {
+
+  /* ── Header + section menu ─────────────────────────────────────────── */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .site-nav { position: static; padding: 0 20px; gap: var(--space-md); }
+  .nav-logo { white-space: nowrap; font-size: 1.2rem; }
+
+  .nav-links {
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .has-menu .nav-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+
+  .nav-toggle-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .nav-toggle::after {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin: -4px 3px 0 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.2s, margin 0.2s;
+  }
+
+  .is-open .nav-toggle::after { transform: rotate(225deg); margin-top: 4px; }
+
+  .has-menu .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 56px);
+    overflow: hidden auto;
+    padding: var(--space-xs) 20px var(--space-md);
+    background: var(--color-canvas);
+    border-bottom: 1px solid var(--color-hairline);
+    box-shadow: 0 16px 24px -16px rgba(61, 15, 39, 0.35);
+  }
+
+  .has-menu.is-open .nav-links { display: block; }
+
+  .has-menu .nav-links li + li { border-top: 1px solid var(--color-hairline-soft); }
+
+  .has-menu .nav-links a {
+    display: block;
+    padding: 11px 0;
+    border: 0;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .has-menu .nav-links a[aria-current] { color: var(--color-primary); font-weight: 600; }
+
+  .nav-toggle:focus-visible,
+  .nav-links a:focus-visible { outline: 2px solid var(--color-accent-teal); outline-offset: 2px; }
+
+  [id^="acto-"], #contexto, #acerca, #datos, #icv-gen-f { scroll-margin-top: 56px; }
+
+  /* ── Page rhythm ───────────────────────────────────────────────────── */
+  .wrap { padding: 0 20px; }
+
+  .band--hero {
+    min-height: calc(100vh - 56px);
+    min-height: calc(100svh - 56px);
+    padding: var(--space-xxl) 0 88px;
+    /* Text runs further down than on desktop: hold the dark stops longer */
+    background: linear-gradient(176deg,
+      var(--hero-grad-1) 0%,
+      var(--hero-grad-2) 36%,
+      var(--hero-grad-3) 66%,
+      var(--hero-grad-4) 82%,
+      var(--hero-grad-5) 91%,
+      var(--hero-grad-6) 97%,
+      var(--hero-grad-7) 100%);
+  }
+
+  .hero-badge { letter-spacing: 1.2px; white-space: nowrap; }
+  .hero-cta { padding: 0.75rem 1.6rem; }
+
+  .act-head { margin-bottom: var(--space-lg); }
+  .dek { font-size: 23px; margin-bottom: var(--space-lg); }
+  .prose--italic { font-size: 23px; }
+  .prose--question { font-size: 24px; }
+  .band h3 { margin-top: var(--space-xxl); }
+  .band h4 { line-height: 1.5; letter-spacing: 1.2px; }
+  .stacked-readtext--first { margin-top: var(--space-lg); }
+
+  .transition {
+    font-size: 24px;
+    margin: var(--space-xl) auto;
+    padding: 0 var(--space-lg);
+    text-wrap: balance;
+  }
+
+  .two-read .prose, .context-grid .prose, .evo-grid .prose, .viz-aside .prose { max-width: 680px; }
+  .band ul:not([class]) { padding-left: 20px; }
+
+  .context-art img { margin: 0 auto; }
+  .silhouette-art img { max-width: 230px; margin: -16px auto -32px; } /* the GIF has blank margins */
+
+  /* ── Stat cards: two per row, a lone last card spans both ──────────── */
+  .stat-row,
+  .stat-row--2col { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .stat-row > .stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  .stat-card { padding: 14px; }
+  .stat-card .card-badge { position: static; display: inline-block; margin-bottom: 6px; font-size: 11px; }
+  .card-value { font-size: 28px; overflow-wrap: anywhere; }
+  .card-value--text { font-size: 1.1rem; }
+  .card-label { font-size: 14px; }
+  .stat-card--finding .card-value { font-size: 2.5rem; }
+
+  /* minmax(0) lets columns shrink below the canvas width when rotating */
+  .two-read, .context-grid, .evo-grid, .viz-aside, .viz-aside--stack, .charts-grid { grid-template-columns: minmax(0, 1fr); }
+
+  /* ── Chart panels ──────────────────────────────────────────────────── */
+  .viz-panel { margin: 0 -10px; padding: var(--space-md); }
+
+  /* Copy inside the light panels inherits the dark band's pale grey */
+  .band--dark .viz-panel .prose { color: var(--color-body); }
+  .band--dark .viz-panel .prose--muted-small { color: var(--color-muted); opacity: 1; }
+  .viz-panel > .viz { margin-bottom: 0; }
+
+  .sankey-meta, .chart-meta { font-size: 13px; }
+
+  /* Column heads line up with the compact Sankey: nodes at 0, 1/2 and
+     the start of the 112px label gutter */
+  .col-labels {
+    display: grid;
+    grid-template-columns: 1fr 1fr 112px;
+    padding: 0;
+    margin: var(--space-xs) 0;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .col-labels span { padding-right: 6px; }
+
+  /* ── Maps ──────────────────────────────────────────────────────────── */
+  .map-legend--below {
+    float: none; /* .leaflet-control floats */
+    columns: 2;
+    column-gap: var(--space-md);
+    margin: var(--space-xs) 0 var(--space-lg);
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--color-body);
+  }
+
+  .dept-legend.map-legend--below { columns: 1; }
+  .map-legend--below strong { column-span: all; }
+  .map-legend--below strong + br { display: none; }
+
+  /* ── Ranking table: one line per municipality instead of 5 columns ─── */
+  .tabla-wrap table { display: block; font-size: 15px; }
+  .tabla-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla-wrap { position: relative; }
+  .tabla-wrap tbody { display: block; }
+
+  .tabla-wrap tr {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    grid-template-areas: "rank name value" ". dept type";
+    column-gap: var(--space-xs);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .tabla-wrap td,
+  .tabla-wrap tr.alt td { padding: 0; border: 0; background: none; }
+  .tabla-wrap td:nth-child(1) { grid-area: rank; color: var(--color-muted); }
+  .tabla-wrap td:nth-child(2) { grid-area: name; }
+  .tabla-wrap td:nth-child(3) { grid-area: dept; }
+  .tabla-wrap td:nth-child(4) { grid-area: value; text-align: right; font-variant-numeric: tabular-nums; }
+  .tabla-wrap td:nth-child(5) { grid-area: type; text-align: right; }
+  .tabla-wrap tr td:nth-child(3),
+  .tabla-wrap tr td:nth-child(5) { font-size: 13px; font-weight: 400; color: var(--color-muted); }
+
+  /* ── Touch controls: 44px targets; 16px selects stop iOS zooming in ── */
+  .toggle-btn, .tab-btn, .closing-toggle { min-height: 44px; font-size: 14px; }
+  .tab-btn { flex: auto; }
+
+  .dept-select,
+  .selector-bar select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+
+  .selector-bar {
+    position: static;
+    display: grid;
+    gap: 6px;
+    padding: var(--space-md);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--rounded-sm);
+  }
+
+  .selector-bar select + label { margin-top: var(--space-xs); }
+  .selector-bar label { font-size: 14px; }
+  .slider-row input[type="range"] { height: 44px; margin: 0; }
+
+  /* ── Acto 5 ficha ──────────────────────────────────────────────────── */
+  #acto-5-ficha-municipal .card-grid,
+  .forensic-card-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .forensic-card-grid .stat-card { padding: 12px; }
+  .forensic-card-grid .card-value--text { font-size: 15px; }
+  .forensic-card-grid > .stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .empty-state { padding: var(--space-xl) var(--space-md); }
+  .narrative-banner { padding: var(--space-md); }
+  .forensic-section, .widget-section, .closing-section, .chart-panel { padding: 14px; }
+
+  /* ── Acerca + footer ───────────────────────────────────────────────── */
+  .acerca-datos-list, .footer-col ul { padding: 0; margin-top: 0; }
+  .acerca-datos-list a { display: inline-block; padding: 6px 0; }
+  .equipo-grid { gap: var(--space-sm); }
+  .equipo-card { width: 100%; }
+  .site-footer { padding: var(--space-xxl) 20px; }
+  .footer-brand { flex-direction: column; gap: var(--space-xxs); }
+  .footer-cols { grid-template-columns: 1fr 1fr; gap: var(--space-lg) var(--space-md); }
+  .footer-col ul { gap: 0; }
+  .footer-col a { display: inline-block; padding: 9px 0; font-size: 14px; }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .nav-toggle::after { transition: none; }
+  .scroll-cue { animation: none; }
+}

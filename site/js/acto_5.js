@@ -262,17 +262,28 @@
     }
   }
 
+  // Charts are created once and redrawn per municipality; crossing the
+  // breakpoint redraws the selected one.
+  COMPACT_MQ.addEventListener('change', () => {
+    const mun = STATE.selectedMun && STATE.municipios.municipios[STATE.selectedMun];
+    if (!mun) return;
+    updateSparkline(mun);
+    updateContributions(mun);
+  });
+
   function updateSparkline(mun) {
     const spark = mun.sparkline_icv;
     if (!spark) return;
-    SPARKLINE_CHART.setOption({
+    const option = {
       backgroundColor: 'transparent',
       grid: { left: 10, right: 10, top: 16, bottom: 30, containLabel: true },
       tooltip: { trigger: 'axis', formatter: params => `<strong>${params[0].axisValue}</strong><br>ICV-GEN-F: ${Number(params[0].value).toFixed(2)}` },
       xAxis: { type: 'category', data: spark.years, axisLabel: { fontSize: 10, color: CSS.muted }, axisLine: { lineStyle: { color: CSS.hairline } }, splitLine: { show: false } },
       yAxis: { type: 'value', axisLabel: { fontSize: 10, color: CSS.muted, formatter: v => v.toFixed(0) }, splitLine: { lineStyle: { color: CSS.canvas } } },
       series: [{ type: 'line', data: spark.values, smooth: true, symbol: 'circle', symbolSize: 4, lineStyle: { width: 2, color: CSS.primaryMid }, itemStyle: { color: CSS.primaryMid }, areaStyle: { color: 'rgba(123, 31, 75, 0.08)' } }],
-    });
+    };
+    if (isCompact()) { raiseSmallFonts(option); option.tooltip.confine = true; }
+    SPARKLINE_CHART.setOption(option, true);
   }
 
   function updateContributions(mun) {
@@ -294,7 +305,7 @@
     const colors = values.map(v => (v >= 0 ? CSS.primaryMid : CSS.mutedSoft));
     const fmtN = v => v.toFixed(3);
 
-    CONTRIBUTIONS_CHART.setOption({
+    const option = {
       backgroundColor: 'transparent',
       grid: { left: 10, right: 55, top: 8, bottom: 8, containLabel: true },
       tooltip: {
@@ -307,7 +318,13 @@
       xAxis: { type: 'value', axisLabel: { fontSize: 10, color: CSS.muted, formatter: v => v.toFixed(1) }, splitLine: { lineStyle: { color: CSS.canvas } } },
       yAxis: { type: 'category', data: labels, inverse: true, axisLabel: { fontSize: 11, color: CSS.body, width: 120, overflow: 'truncate' } },
       series: [{ type: 'bar', data: values.map((v, i) => ({ value: v, itemStyle: { color: colors[i] } })), label: { show: true, position: 'right', formatter: p => fmtN(p.value), fontSize: 10, color: CSS.muted } }],
-    });
+    };
+    if (isCompact()) {
+      raiseSmallFonts(option);
+      option.tooltip.confine = true;
+      compactBars(option, { grid: { bottom: 24 } });
+    }
+    CONTRIBUTIONS_CHART.setOption(option, true);
   }
 
   // ── forensic profile ──────────────────────────────────────────────────

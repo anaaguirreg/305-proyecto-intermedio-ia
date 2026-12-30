@@ -135,11 +135,18 @@
       const chartVif = echarts.init(chartVifDiv);
       const chartSexual = echarts.init(chartSexualDiv);
       let activeTab = 'nna';
-      function refresh() {
-        chartVif.setOption(buildButterflyOption(data.vif, activeTab, dispCfg), true);
-        chartSexual.setOption(buildButterflyOption(data.sexual, activeTab, dispCfg), true);
-      }
-      refresh();
+      const compact = o => {
+        o.grid = { left: 36, right: 14, top: 34, bottom: 44 };
+        // Headroom so value labels fit past the longest bar
+        const m = o.xAxis.max;
+        o.xAxis.axisLabel.customValues = [-m, -m / 2, 0, m / 2, m];
+        o.xAxis.splitLine.show = false;
+        o.xAxis.max = m * 1.25;
+        o.xAxis.min = -m * 1.25;
+      };
+      const renderVif = renderResponsive(chartVif, () => buildButterflyOption(data.vif, activeTab, dispCfg), { compact, height: 340 });
+      const renderSexual = renderResponsive(chartSexual, () => buildButterflyOption(data.sexual, activeTab, dispCfg), { compact, height: 340 });
+      function refresh() { renderVif(); renderSexual(); }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => { chartVif.resize(); chartSexual.resize(); });
       }
@@ -188,7 +195,7 @@
       clearPlaceholder(container);
 
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: 230, right: 130, top: 16, bottom: 50 },
         xAxis: {
@@ -217,7 +224,7 @@
             ].join('<br>');
           },
         },
-      });
+      }), { compact: compactBars, height: 470 });
       // Layout just changed from a shared row to a full-width row — force a
       // resize once the final width settles (rAF) in addition to font-load.
       requestAnimationFrame(() => chart.resize());
@@ -266,13 +273,13 @@
       }
       clearPlaceholder(container);
 
-      const leafletMap = L.map(mapDiv).setView([3.8, -76.8], 6);
+      const leafletMap = L.map(mapDiv, touchMapOptions()).setView([3.8, -76.8], 6);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 18,
       }).addTo(leafletMap);
 
-      L.geoJSON(data.geojson, {
+      const regionLayer = L.geoJSON(data.geojson, {
         style: feature => {
           const deptName = feature.properties.department;
           const row = deptMap.get(deptName);
@@ -312,6 +319,7 @@
         return div;
       };
       legendCtrl.addTo(leafletMap);
+      makeMapResponsive(leafletMap, mapDiv, legendCtrl.getContainer(), regionLayer.getBounds(), { center: [3.8, -76.8], zoom: 6 });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => leafletMap.invalidateSize());
       window.addEventListener('resize', () => leafletMap.invalidateSize());
     } catch (err) {
@@ -344,7 +352,7 @@
       }));
 
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: '10%', right: '4%', top: '5%', bottom: '14%', containLabel: true },
         tooltip: {
@@ -374,7 +382,7 @@
             data: [{ yAxis: data.reference_lines.y_median }, { xAxis: data.reference_lines.x_median }],
           },
         }],
-      });
+      }), { compact: compactYName, height: 340 });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
 
@@ -484,13 +492,15 @@
 
       const chartGap1 = echarts.init(panel1.gapDiv);
       const chartRates1 = echarts.init(panel1.ratesDiv);
-      chartGap1.setOption(buildGapOption(focalData.series, dispCfg));
-      chartRates1.setOption(buildRatesOption(focalData.series, dispCfg));
+      const gapCompact = { compact: o => { o.legend.show = false; compactYName(o, { top: 46, bottom: 8, nameGap: 24 }); o.xAxis.name = ''; }, height: 200 };
+      const ratesCompact = { compact: o => { compactYName(o, { top: 62, bottom: 8 }); o.xAxis.name = ''; }, height: 250 };
+      renderResponsive(chartGap1, () => buildGapOption(focalData.series, dispCfg), gapCompact);
+      renderResponsive(chartRates1, () => buildRatesOption(focalData.series, dispCfg), ratesCompact);
 
       const chartGap2 = echarts.init(panel2.gapDiv);
       const chartRates2 = echarts.init(panel2.ratesDiv);
-      chartGap2.setOption(buildGapOption(artifactData.series, dispCfg));
-      chartRates2.setOption(buildRatesOption(artifactData.series, dispCfg));
+      renderResponsive(chartGap2, () => buildGapOption(artifactData.series, dispCfg), gapCompact);
+      renderResponsive(chartRates2, () => buildRatesOption(artifactData.series, dispCfg), ratesCompact);
 
       const allGiroCharts = [chartGap1, chartRates1, chartGap2, chartRates2];
       if (document.fonts && document.fonts.ready) {
