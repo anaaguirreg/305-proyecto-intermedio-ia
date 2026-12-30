@@ -78,7 +78,7 @@
         "data_key": "ethnicity_marginals",
         "series_labels_es": {
           "ds3": "Delito sexual (DS3)",
-          "ds4": "VIF (DS4)"
+          "ds4": "VIF"
         },
         "category_order": [
           "SIN_PERTENENCIA_ETNICA",
@@ -189,14 +189,14 @@
         },
         {
           "id": "ds3_cases",
-          "label_es": "Casos violencia sexual (seforense)",
+          "label_es": "Casos de violencia sexual",
           "display_format": "integer_thousands",
           "badge": "DS3",
           "sub_value": null
         },
         {
           "id": "ds4_cases",
-          "label_es": "Casos violencia física VIF (forense)",
+          "label_es": "Casos de violencia física intrafamiliar",
           "display_format": "integer_thousands",
           "badge": "DS4",
           "sub_value": null
@@ -289,7 +289,7 @@
       "caveat_choco_es": {
         "heatmap_vif": "PROVISIONAL: n=213 casos, insuficiente para conclusiones robustas sobre patrones temporales. El bajo volumen puede reflejar subregistro de acceso a medicina legal en zonas rurales del departamento.",
         "heatmap_sexual": "PROVISIONAL: NO_REGISTRADO alcanza 43% en hora y 8% en escenario — indicador de barreras de reporte.",
-        "escenario": "PROVISIONAL: 7.95% de los casos DS3 en Chocó tienen escenario NO_REGISTRADO, el mayor de la región. Los porcentajes reflejan solo los casos con escenario documentado."
+        "escenario": "PROVISIONAL: 7.95% de los casos de violencia sexual en Chocó tienen escenario NO_REGISTRADO, el mayor de la región. Los porcentajes reflejan solo los casos con escenario documentado."
       }
     },
     "sub_acto_4_3": {

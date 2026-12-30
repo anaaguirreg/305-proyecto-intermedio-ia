@@ -25,7 +25,7 @@
       },
       {
         "id": "ds3_cases",
-        "label_es": "Casos violencia sexual (seforense)",
+        "label_es": "Casos de violencia sexual",
         "value": 18661,
         "display_format": "integer_thousands",
         "badge": "DS3",
@@ -33,7 +33,7 @@
       },
       {
         "id": "ds4_cases",
-        "label_es": "Casos violencia física VIF (forense)",
+        "label_es": "Casos de violencia física intrafamiliar",
         "value": 15418,
         "display_format": "integer_thousands",
         "badge": "DS4",
@@ -1225,8 +1225,8 @@
     "escenario": {
       "chart_type": "stacked_bar_horizontal",
       "dataset_labels": {
-        "vif": "VIF (DS4)",
-        "sexual": "Sexual (DS3)"
+        "vif": "VIF",
+        "sexual": "Sexual"
       },
       "by_department": {
         "regional": {
@@ -1407,7 +1407,7 @@
           ],
           "total_vif": 213,
           "total_sexual": 1195,
-          "caveat_es": "PROVISIONAL: 7.95% de los casos DS3 en Chocó tienen escenario NO_REGISTRADO, el mayor de la región. Los porcentajes reflejan solo los casos con escenario documentado."
+          "caveat_es": "PROVISIONAL: 7.95% de los casos de violencia sexual en Chocó tienen escenario NO_REGISTRADO, el mayor de la región. Los porcentajes reflejan solo los casos con escenario documentado."
         },
         "NARIÑO": {
           "categories": [

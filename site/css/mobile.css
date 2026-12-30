@@ -181,18 +181,37 @@
 
   .sankey-meta, .chart-meta { font-size: 13px; }
 
-  /* Column heads line up with the compact Sankey: nodes at 0, 1/2 and
-     the start of the 112px label gutter */
-  .col-labels {
-    display: grid;
-    grid-template-columns: 1fr 1fr 112px;
-    padding: 0;
-    margin: var(--space-xs) 0;
-    font-size: 12px;
-    line-height: 1.3;
-  }
+  .band--dark .prose { color: var(--color-canvas); opacity: 0.86; }
+  .band--dark .viz-panel .prose { opacity: 1; }
+  .band--dark .dek { color: var(--color-canvas); opacity: 0.8; }
 
-  .col-labels span { padding-right: 6px; }
+  /* ── El agresor: bars replace the Sankey ───────────────────────────── */
+  .sankey-chart, .col-labels { display: none; }
+  .sankey-row { gap: var(--space-xxl); }
+  .ds-name { font-family: var(--font-serif); font-size: 26px; font-weight: 500; line-height: 1.2; }
+
+  .agr { display: block; }
+  .agr ul, .agr ol { list-style: none; margin: 0; padding: 0; }
+  .agr-title { margin: var(--space-md) 0 var(--space-xs); font-family: var(--font-sans); font-size: 15px; font-weight: 600; color: var(--color-ink); }
+  .agr-ages + .agr-title { margin-top: var(--space-xl); }
+  .agr-n { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+
+  .agr .agr-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: var(--space-md); font-size: 13px; line-height: 1.5; color: var(--color-body); }
+  .agr-legend li::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 2px; background: var(--c); }
+
+  .agr-ages li + li { margin-top: 18px; }
+  .agr-age { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--color-muted); }
+  .agr-age strong { font-size: 15px; font-weight: 600; color: var(--color-ink); }
+  .agr-age .agr-n { margin-left: auto; }
+  .agr-bar { display: flex; gap: 2px; height: 30px; margin: 5px 0 4px; }
+  .agr-bar span { flex: 0 1 0; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 30px; text-align: center; white-space: nowrap; }
+  .agr-top { margin: 0; font-size: 14px; line-height: 1.4; color: var(--color-body); }
+
+  .agr-rank li { display: grid; grid-template-columns: 1fr auto; font-size: 14px; line-height: 1.35; color: var(--color-body); }
+  .agr-rank li + li { margin-top: 9px; }
+  .agr-track { grid-column: 1 / -1; height: 9px; margin-top: 3px; }
+  .agr-track span { display: block; height: 100%; }
+  .sankey-meta { margin-top: var(--space-md); line-height: 1.5; }
 
   /* ── Maps ──────────────────────────────────────────────────────────── */
   .map-legend--below {
