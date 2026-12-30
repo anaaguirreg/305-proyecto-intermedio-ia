@@ -81,7 +81,7 @@
       clearPlaceholder(container);
 
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: '12%', right: '4%', top: '5%', bottom: '14%', containLabel: true },
         tooltip: {
@@ -109,7 +109,7 @@
             data: [{ yAxis: data.reference_lines.y_median }, { xAxis: data.reference_lines.x_median }],
           },
         }],
-      });
+      }), { compact: o => compactYName(o, { right: 24 }), height: 380 });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
     } catch (err) {
@@ -153,7 +153,7 @@
       clearPlaceholder(container);
 
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: 185, right: 80, top: 50, bottom: 60 },
         legend: { data: [{ name: 'NNA (0–17)', icon: 'circle' }, { name: 'Adultas (18+)', icon: 'circle' }], top: 5, textStyle: { fontSize: 11 } },
@@ -178,6 +178,13 @@
             label: { show: true, position: 'top', formatter: p => p.data._ep.rate.toFixed(1), fontSize: 10, color: COLOR_ADULTAS },
           },
         ],
+      }), {
+        compact: o => {
+          compactBars(o, { lift: 34, grid: { left: 10, right: 20, top: 34, bottom: 52 } });
+          // The two sexual-violence points are close together: split their labels
+          o.series[0].label.position = 'bottom';
+        },
+        height: 300,
       });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
@@ -235,7 +242,7 @@
       clearPlaceholder(container);
 
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: 240, right: 70, top: 20, bottom: 44 },
         xAxis: { type: 'value', name: '% del total', nameLocation: 'middle', nameGap: 28, nameTextStyle: { fontSize: 11, color: CSS.muted }, axisLabel: { formatter: v => v + '%', fontSize: 10 }, splitLine: { lineStyle: { color: CSS.hairline } }, max: Math.ceil(Math.max(...pcts) / 5) * 5 + 2 },
@@ -252,7 +259,7 @@
           label: { show: true, position: 'right', formatter: p => p.value.toFixed(1) + '%', fontSize: 10, color: CSS.body },
           markArea: { silent: true, itemStyle: { color: MARK_FILL, borderColor: 'rgba(123,31,75,0.2)', borderWidth: 1 }, label: { show: false }, data: markAreaData },
         }],
-      });
+      }), { compact: compactBars, height: 350 });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
     } catch (err) {
@@ -297,7 +304,7 @@
       clearPlaceholder(container);
 
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: '8%', right: '4%', top: '14%', bottom: '12%', containLabel: true },
         legend: { data: data.series.map(s => s.department), top: '2%', textStyle: { fontSize: 11 } },
@@ -315,7 +322,7 @@
         xAxis: { type: 'category', data: data.x_axis, axisLabel: { formatter: v => String(v) }, splitLine: { show: false } },
         yAxis: { type: 'value', name: data.metric_label, nameLocation: 'middle', nameGap: 55, nameTextStyle: { fontSize: 11, color: CSS.muted }, splitLine: { lineStyle: { color: CSS.hairline } } },
         series: echartsSeriesData,
-      });
+      }), { compact: o => compactYName(o, { top: 82, bottom: 8 }), height: 340 });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
     } catch (err) {

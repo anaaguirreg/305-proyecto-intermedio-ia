@@ -148,3 +148,114 @@ async function mountStatRow(container, file, key) {
     console.error(`mountStatRow(${key}) failed:`, err);
   }
 }
+
+// ── Responsive charts ───────────────────────────────────────────────────────
+// ECharts options are absolute pixels, so CSS alone can't adapt them. Below
+// 720px (same breakpoint as the stylesheets) each chart gets a "compact"
+// variant of its option; above it the original option is used unchanged.
+
+const COMPACT_MQ = window.matchMedia('(max-width: 720px)');
+const isCompact = () => COMPACT_MQ.matches;
+
+const COMPACT_MIN_FONT = 11;
+
+function raiseSmallFonts(node) {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) { node.forEach(raiseSmallFonts); return; }
+  for (const key of Object.keys(node)) {
+    if (key.startsWith('_')) continue;
+    if (key === 'fontSize' && node[key] < COMPACT_MIN_FONT) node[key] = COMPACT_MIN_FONT;
+    else raiseSmallFonts(node[key]);
+  }
+}
+
+/**
+ * Renders `build()` into `chart`, passing it through `compact(option)` on small
+ * screens, and re-renders when the viewport crosses the breakpoint (rotation).
+ * `build` must return a fresh option each call. Returns the render function so
+ * tabs/selectors can call it after changing their state.
+ */
+function renderResponsive(chart, build, { compact, height } = {}) {
+  const el = chart.getDom();
+  const original = { height: el.style.height, minHeight: el.style.minHeight };
+  const render = () => {
+    const small = isCompact();
+    el.style.height = small && height ? `${height}px` : original.height;
+    el.style.minHeight = small && height ? '0' : original.minHeight;
+    const option = build();
+    if (small) {
+      raiseSmallFonts(option);
+      option.tooltip = {
+        ...option.tooltip, confine: true,
+        extraCssText: 'max-width:270px;white-space:normal;',
+      };
+      if (compact) compact(option);
+    }
+    chart.resize();
+    chart.setOption(option, true);
+  };
+  render();
+  COMPACT_MQ.addEventListener('change', render);
+  return render;
+}
+
+/** Horizontal bars: category names sit above each bar, so bars use the full width. */
+function compactBars(option, { barWidth = 12, lift = 10, grid = {} } = {}) {
+  option.grid = { left: 2, right: 56, top: 4, bottom: 44, ...grid };
+  option.yAxis = {
+    ...option.yAxis, z: 10,
+    axisTick: { show: false },
+    axisLine: { show: false, onZero: false },
+    axisLabel: {
+      ...option.yAxis.axisLabel,
+      inside: true, margin: 0, width: null, overflow: 'none', interval: 0,
+      fontSize: 12, align: 'left', verticalAlign: 'bottom', padding: [0, 0, lift, 0],
+    },
+  };
+  option.xAxis = { ...option.xAxis, splitNumber: 3 };
+  option.series.forEach(s => { if (s.type === 'bar') s.barWidth = barWidth; });
+}
+
+/** Vertical-axis title moves from a rotated side label to a line above the plot. */
+function compactYName(option, { top = 34, bottom = 44, right = 14, nameGap = 12 } = {}) {
+  option.grid = { left: 4, right, top, bottom, containLabel: true };
+  option.yAxis = {
+    ...option.yAxis, nameLocation: 'end', nameGap, nameRotate: 0,
+    nameTextStyle: { ...option.yAxis.nameTextStyle, align: 'left', fontSize: 11 },
+  };
+}
+
+// ── Responsive maps ─────────────────────────────────────────────────────────
+// One-finger drag on a full-width map traps page scrolling, so on touch
+// screens the map only moves with two fingers (Leaflet's pinch also pans).
+
+const TOUCH_MQ = window.matchMedia('(hover: none) and (pointer: coarse)');
+
+function touchMapOptions() {
+  return TOUCH_MQ.matches ? { dragging: false, zoomSnap: 0.25 } : {};
+}
+
+/** Small screens: frame the whole region and move the legend out from over it. */
+function makeMapResponsive(map, mapDiv, legendDiv, bounds, desktopView) {
+  const corner = legendDiv.parentNode;
+  const originalHeight = mapDiv.style.height;
+
+  if (TOUCH_MQ.matches) {
+    const hint = document.createElement('p');
+    hint.className = 'map-hint';
+    hint.textContent = 'Toca una zona para ver sus datos. Usa dos dedos para mover o ampliar el mapa.';
+    mapDiv.before(hint);
+  }
+
+  const place = () => {
+    const small = isCompact();
+    mapDiv.style.height = small ? '440px' : originalHeight;
+    legendDiv.classList.toggle('map-legend--below', small);
+    if (small) mapDiv.after(legendDiv); else corner.prepend(legendDiv); // above the attribution, as Leaflet does
+    map.invalidateSize({ animate: false });
+    if (small) map.fitBounds(bounds, { padding: [8, 8], animate: false });
+    else map.setView(desktopView.center, desktopView.zoom, { animate: false });
+  };
+  if (isCompact()) place();
+  COMPACT_MQ.addEventListener('change', place);
+}

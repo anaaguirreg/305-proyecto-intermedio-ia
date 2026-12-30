@@ -88,6 +88,35 @@
     };
   }
 
+  // Three columns share ~340px on phones, so node names are shortened there;
+  // the tooltip keeps the full source label.
+  const SHORT_COL2 = {
+    CONOCIDO_NO_FAMILIAR: 'Conocido', FAMILIA_ENSAMBLADA: 'Ensamblada', FAMILIA_EXTENDIDA: 'Extendida',
+    FAMILIA_NUCLEAR: 'Nuclear', FAMILIA_POLITICA: 'Política', FIGURAS_CUSTODIA: 'Custodia',
+    NO_REGISTRADO: 'Sin registro', PAREJA_EX_PAREJA: 'Pareja o ex',
+  };
+  const SHORT_COL3 = {
+    'AGRESOR DESCONOCIDO': 'Desconocido', 'COMPANERO PERMANENTE': 'Compañero', 'EX COMPANERO PERMANENTE': 'Excompañero',
+    'CONOCIDO SIN NINGUN TRATO': 'Conocido sin trato', NO_REGISTRADO: 'Sin registro', TIO: 'Tío', CUNADO: 'Cuñado',
+  };
+  function sentenceCase(s) {
+    const t = s.replace(/_/g, ' ').toLowerCase();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function shortNodeLabel(id) {
+    const label = id.replace(/^\d+__/, '');
+    if (id.startsWith('1__')) {
+      const ages = /^(\d+) A (\d+)/.exec(label);
+      if (ages) return `${+ages[1]}–${+ages[2]} años`;
+      return label.startsWith('MAS DE 60') ? '60+ años' : sentenceCase(label);
+    }
+    return (id.startsWith('2__') ? SHORT_COL2 : SHORT_COL3)[label] ?? sentenceCase(label);
+  }
+  function compactSankey(option) {
+    Object.assign(option.series[0], { left: 0, right: 112, top: 4, bottom: 4, nodeWidth: 10, nodeGap: 13 });
+    option.series[0].label = { ...option.series[0].label, fontSize: 11, distance: 4, formatter: p => shortNodeLabel(p.name) };
+  }
+
   async function mountSankey() {
     const container = document.getElementById('acto-4-sankey');
     if (!container) return;
@@ -160,8 +189,8 @@
 
       const chartDs3 = echarts.init(ds3.chartDiv);
       const chartDs4 = echarts.init(ds4.chartDiv);
-      chartDs3.setOption(buildSankeyOption(sub.ds3.regional, 'ds3', viz));
-      chartDs4.setOption(buildSankeyOption(sub.ds4.regional, 'ds4', viz));
+      renderResponsive(chartDs3, () => buildSankeyOption(sub.ds3.regional, 'ds3', viz), { compact: compactSankey, height: 580 });
+      renderResponsive(chartDs4, () => buildSankeyOption(sub.ds4.regional, 'ds4', viz), { compact: compactSankey, height: 460 });
 
       const flow3 = computeFlowSum(sub.ds3.regional);
       const flow4 = computeFlowSum(sub.ds4.regional);
@@ -226,6 +255,18 @@
         { name: `Sexual (n=${totSex.toLocaleString('es')})`, type: 'bar', data: sexPct, itemStyle: { color: COLOR_SEXUAL, opacity: 0.5 }, label: { show: true, position: 'right', fontSize: 9, color: CSS.body, formatter: p => (+p.value).toFixed(1) + '%' } },
       ],
     };
+  }
+
+  const DAY_SHORT = { LUNES: 'Lun', MARTES: 'Mar', MIERCOLES: 'Mié', JUEVES: 'Jue', VIERNES: 'Vie', SABADO: 'Sáb', DOMINGO: 'Dom' };
+  function compactHeatmap(option) {
+    option.grid = { left: 34, right: 2, top: 6, bottom: 62 };
+    Object.assign(option.xAxis.axisLabel, { rotate: 0, interval: 0, formatter: m => m.charAt(0) });
+    option.yAxis.axisLabel.formatter = d => DAY_SHORT[d] ?? d;
+    // Not draggable on touch; the range is shown as plain text instead
+    Object.assign(option.visualMap, {
+      calculable: false, top: null, bottom: 0, itemWidth: 12, itemHeight: 140,
+      text: [`${option.visualMap.max} casos`, '0'],
+    });
   }
 
   async function mountHeatmap() {
@@ -307,10 +348,25 @@
         else { caveatEl.hidden = true; caveatEl.textContent = ''; }
       }
 
+      const selLabels = copy.selector_labels_es ?? {};
+      sub.departments_available.forEach(key => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = selLabels[key] || (key === 'regional' ? 'Regional' : key);
+        select.appendChild(opt);
+      });
+      select.value = sub.aggregation_default || 'regional';
+      const renderers = [
+        renderResponsive(chartHeatmapVIF, () => buildHeatmapOption(heatmapVIF, select.value), { compact: compactHeatmap }),
+        renderResponsive(chartHeatmapSexual, () => buildHeatmapOption(heatmapSexual, select.value), { compact: compactHeatmap }),
+        renderResponsive(chartEscenario, () => buildEscenarioOption(escenario, select.value), {
+          compact: o => compactBars(o, { barWidth: 12, lift: 17, grid: { top: 40, bottom: 28 } }),
+          height: 580,
+        }),
+      ];
+
       function updateAllCharts(deptKey) {
-        chartHeatmapVIF.setOption(buildHeatmapOption(heatmapVIF, deptKey), true);
-        chartHeatmapSexual.setOption(buildHeatmapOption(heatmapSexual, deptKey), true);
-        chartEscenario.setOption(buildEscenarioOption(escenario, deptKey), true);
+        renderers.forEach(render => render());
 
         const vifEntry = heatmapVIF.by_department[deptKey];
         const sexEntry = heatmapSexual.by_department[deptKey];
@@ -322,15 +378,6 @@
         updateCaveat(pSexual.caveatEl, sexEntry.caveat_es);
         updateCaveat(pEscenario.caveatEl, escEntry.caveat_es);
       }
-
-      const selLabels = copy.selector_labels_es ?? {};
-      sub.departments_available.forEach(key => {
-        const opt = document.createElement('option');
-        opt.value = key;
-        opt.textContent = selLabels[key] || (key === 'regional' ? 'Regional' : key);
-        select.appendChild(opt);
-      });
-      select.value = sub.aggregation_default || 'regional';
 
       updateAllCharts(select.value);
       select.addEventListener('change', () => updateAllCharts(select.value));
@@ -363,6 +410,25 @@
       }],
     };
   }
+
+  // On phones most treemap tiles are too small to label, so the same figures
+  // are drawn as ranked bars.
+  function buildFactorBarsOption(items, colorRange) {
+    const rows = [...items].sort((a, b) => b.pct - a.pct);
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => `<strong>${p[0].name}</strong><br>${rows[p[0].dataIndex].n.toLocaleString('es')} casos (${p[0].value}%)` },
+      xAxis: { type: 'value', show: false },
+      yAxis: { type: 'category', inverse: true, data: rows.map(d => sentenceCase(d.category)), axisLine: { show: false }, axisLabel: { color: CSS.body } },
+      series: [{
+        type: 'bar', data: rows.map(d => d.pct), itemStyle: { color: colorRange[1] },
+        label: { show: true, position: 'right', formatter: p => `${p.value}%`, fontSize: 12, color: CSS.body },
+      }],
+    };
+    compactBars(option, { grid: { bottom: 4 } });
+    return option;
+  }
+  const factorOption = (items, ramp) => (isCompact() ? buildFactorBarsOption : buildTreemapOption)(items, ramp);
 
   async function mountTreemap() {
     const container = document.getElementById('acto-4-factor');
@@ -420,9 +486,9 @@
       const rampDs3 = [getCssVar('--ramp-forense-ds3-start'), getCssVar('--ramp-forense-ds3-end')];
 
       const chartDS4 = echarts.init(ds4Col.chartEl);
-      chartDS4.setOption(buildTreemapOption(ds4Items, rampDs4));
+      renderResponsive(chartDS4, () => factorOption(ds4Items, rampDs4), { height: 42 * ds4Items.length });
       const chartDS3 = echarts.init(ds3Col.chartEl);
-      chartDS3.setOption(buildTreemapOption(ds3Items, rampDs3));
+      renderResponsive(chartDS3, () => factorOption(ds3Items, rampDs3), { height: 42 * ds3Items.length });
 
       ds4Col.metaEl.textContent = `n = ${ds4Total.toLocaleString('es')} casos forenses DS4 — vista regional`;
       ds3Col.metaEl.textContent = `n = ${ds3Total.toLocaleString('es')} casos forenses DS3 — vista regional`;
@@ -582,7 +648,10 @@
       clearPlaceholder(container);
 
       const chart = echarts.init(chartDiv);
-      chart.setOption(buildEthnicityChartOption(sub.ethnicity_marginals.ds3, sub.ethnicity_marginals.ds4));
+      renderResponsive(chart, () => buildEthnicityChartOption(sub.ethnicity_marginals.ds3, sub.ethnicity_marginals.ds4), {
+        compact: o => compactBars(o, { barWidth: 22, lift: 16, grid: { top: 76, right: 18, bottom: 28 } }),
+        height: 250,
+      });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
     } catch (err) {

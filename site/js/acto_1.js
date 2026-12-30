@@ -162,7 +162,7 @@
       container.appendChild(mapDiv);
       clearPlaceholder(container);
 
-      const leafletMap = L.map(mapDiv).setView([3.5, -76.5], 7);
+      const leafletMap = L.map(mapDiv, touchMapOptions()).setView([3.5, -76.5], 7);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 18,
@@ -170,7 +170,7 @@
 
       const polygonLayers = [];
       const filteredGeo = { type: 'FeatureCollection', features: geoData.features.filter(f => !TWIN_CODES.has(f.properties.cod_municipio)) };
-      L.geoJSON(filteredGeo, {
+      const regionLayer = L.geoJSON(filteredGeo, {
         style: feature => makeStyle(dataMap.get(feature.properties.cod_municipio), breaks),
         onEachFeature: (feature, layer) => {
           const rec = dataMap.get(feature.properties.cod_municipio);
@@ -204,6 +204,7 @@
         return legendDiv;
       };
       legendCtrl.addTo(leafletMap);
+      makeMapResponsive(leafletMap, mapDiv, legendDiv, regionLayer.getBounds(), { center: [3.5, -76.5], zoom: 7 });
 
       let currentMode = 'icv';
       function applyMode(mode) {
@@ -301,7 +302,7 @@
 
       const seriesData = buildSeriesDataTop10(echarts_series.values, echarts_series.highlight_flags, highlightColor);
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: 230, right: 95, top: 16, bottom: 50 },
         xAxis: {
@@ -318,7 +319,7 @@
           label: { show: true, position: 'right', formatter: p => (p.value != null ? p.value.toFixed(2) : '—'), fontSize: 11, color: CSS.body },
         }],
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: tooltipFormatterTop10(items) },
-      });
+      }), { compact: compactBars, height: 470 });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
     } catch (err) {
@@ -342,14 +343,14 @@
       clearPlaceholder(container);
 
       const chart = echarts.init(chartDiv);
-      chart.setOption({
+      renderResponsive(chart, () => ({
         backgroundColor: 'transparent',
         grid: { left: '8%', right: '4%', top: '10%', bottom: '12%', containLabel: true },
         tooltip: { trigger: 'axis', formatter: params => `<strong>${params[0].axisValue}</strong><br>${serie.name}: ${params[0].value.toFixed(2)}` },
         xAxis: { type: 'category', data: data.x_axis, axisLabel: { formatter: v => String(v) }, splitLine: { show: false } },
         yAxis: { type: 'value', name: serie.name, nameLocation: 'middle', nameGap: 50, nameTextStyle: { fontSize: 11, color: CSS.muted }, splitLine: { lineStyle: { color: CSS.hairline } } },
         series: [{ type: 'line', name: serie.name, data: serie.data, smooth: false, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.5 } }],
-      });
+      }), { compact: o => compactYName(o, { bottom: 8 }), height: 260 });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
     } catch (err) {

@@ -36,16 +36,20 @@
   <link rel="stylesheet" href="./css/typography.css">
   <link rel="stylesheet" href="./css/layout.css">
   <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/mobile.css">
 </head>
 <body>
 
   <!-- ══════════════════════════════════════════════
        S0 · NAVIGATION
   ══════════════════════════════════════════════ -->
-  <header>
+  <header class="site-header">
     <nav class="site-nav" aria-label="Navegación principal">
       <a href="#" class="nav-logo">Cicatrices Invisibles</a>
-      <ul class="nav-links">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" hidden>
+        <span class="nav-toggle-label">Menú</span>
+      </button>
+      <ul class="nav-links" id="nav-links">
         <li><a href="#acto-1">Territorio</a></li>
         <li><a href="#acto-2">Brecha de género</a></li>
         <li><a href="#acto-3">Dos violencias</a></li>
@@ -91,7 +95,10 @@
           amplifican los factores de riesgo para la violencia de género.
         </p>
         <figure class="context-art">
-          <img src="./assets/hero-illustration.png" alt="">
+          <picture>
+            <source srcset="./assets/hero-illustration-768.webp" type="image/webp">
+            <img src="./assets/hero-illustration.png" alt="" width="1536" height="2740">
+          </picture>
         </figure>
       </div>
     </section>
@@ -502,6 +509,7 @@
   <script src="https://cdn.jsdelivr.net/npm/echarts@6.0.0/dist/echarts.min.js" integrity="sha384-F07Cpw5v8spSU0H113F33m2NQQ/o6GqPTnTjf45ssG4Q6q58ZwhxBiQtIaqvnSpR" crossorigin="anonymous" defer></script>
 
   <!-- Chart mounting (Checkpoint A: Actos 1–3; Checkpoint B: Actos 4–5) -->
+  <script src="./js/main.js" defer></script>
   <script src="./js/render_helpers.js" defer></script>
   <script src="./js/acto_1.js" defer></script>
   <script src="./js/acto_2.js" defer></script>
