@@ -80,9 +80,6 @@ function formatStatValue(value, format) {
   }
 }
 
-// Dataset codes in the JSON → names a reader understands
-const BADGE_TEXT = { DS3: 'Sexual', DS4: 'Intrafamiliar', BOTH: 'Ambas violencias' };
-
 function renderStatCard(card) {
   const el = document.createElement('div');
   el.className = 'stat-card';
@@ -90,7 +87,7 @@ function renderStatCard(card) {
   if (card.badge) {
     const badge = document.createElement('span');
     badge.className = 'card-badge';
-    badge.textContent = BADGE_TEXT[card.badge] ?? card.badge;
+    badge.textContent = card.badge === 'BOTH' ? 'DS3 y DS4' : card.badge; // data code → reader-facing text
     el.appendChild(badge);
   }
 
@@ -160,7 +157,7 @@ async function mountStatRow(container, file, key) {
 const COMPACT_MQ = window.matchMedia('(max-width: 720px)');
 const isCompact = () => COMPACT_MQ.matches;
 
-const COMPACT_MIN_FONT = 12;
+const COMPACT_MIN_FONT = 11;
 
 function raiseSmallFonts(node) {
   if (!node || typeof node !== 'object') return;
@@ -192,10 +189,6 @@ function renderResponsive(chart, build, { compact, height } = {}) {
         ...option.tooltip, confine: true,
         extraCssText: 'max-width:270px;white-space:normal;',
       };
-      // Value labels fade with a translucent or pale bar: keep them readable
-      [].concat(option.series ?? []).forEach(s => {
-        if (s.type === 'bar' && s.label?.show && s.label.position !== 'inside') s.label = { ...s.label, color: getCssVar('--color-body'), opacity: 1 };
-      });
       if (compact) compact(option);
     }
     chart.resize();
@@ -219,8 +212,7 @@ function compactBars(option, { barWidth = 12, lift = 10, grid = {} } = {}) {
       fontSize: 12, align: 'left', verticalAlign: 'bottom', padding: [0, 0, lift, 0],
     },
   };
-  // Every bar carries its value, and gridlines would strike through the names
-  option.xAxis = { ...option.xAxis, splitNumber: 3, splitLine: { show: false } };
+  option.xAxis = { ...option.xAxis, splitNumber: 3 };
   option.series.forEach(s => { if (s.type === 'bar') s.barWidth = barWidth; });
 }
 

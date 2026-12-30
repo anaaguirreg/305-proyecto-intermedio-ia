@@ -1071,7 +1071,15 @@ figure .viz-caption { margin-top: var(--space-sm); text-align: center; }
 .ds-header { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem; }
 .ds-name   { font-size: 0.9rem; font-weight: 600; color: var(--color-ink); }
 
+.ds-badge  {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  font-weight: 500;
+}
 
+.badge-ds3 { background: var(--color-primary-wash); color: var(--color-primary); }
+.badge-ds4 { background: var(--color-primary-ghost); color: var(--color-primary-deep); }
 
 .col-labels {
   display: flex;
@@ -1084,7 +1092,6 @@ figure .viz-caption { margin-top: var(--space-sm); text-align: center; }
 }
 
 .sankey-chart { width: 100%; height: 560px; }
-.agr { display: none; } /* phone version of the Sankey, see mobile.css */
 
 .sankey-meta { font-size: 0.73rem; color: var(--color-muted); line-height: 1.45; margin-top: 0.3rem; }
 

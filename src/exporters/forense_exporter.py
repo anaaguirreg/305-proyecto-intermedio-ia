@@ -279,7 +279,7 @@ class ForenseExporter:
 
         return {
             "chart_type":     "stacked_bar_horizontal",
-            "dataset_labels": {"vif": "VIF", "sexual": "Sexual"},
+            "dataset_labels": {"vif": "VIF (DS4)", "sexual": "Sexual (DS3)"},
             "by_department":  by_dept,
         }
 

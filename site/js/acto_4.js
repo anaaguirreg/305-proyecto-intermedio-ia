@@ -88,100 +88,33 @@
     };
   }
 
-  // On phones the Sankey's ribbons cross under its labels, so the same flows are
-  // drawn as what they say: who attacks at each age, then the ranking of
-  // aggressors. CSS shows one or the other at the 720px breakpoint.
-  const DIM_NAMES = {
-    CONOCIDO_NO_FAMILIAR: 'Conocido no familiar', FAMILIA_ENSAMBLADA: 'Familia ensamblada',
-    FAMILIA_EXTENDIDA: 'Familia extendida', FAMILIA_NUCLEAR: 'Familia nuclear', FAMILIA_POLITICA: 'Familia política',
-    FIGURAS_CUSTODIA: 'Figura de custodia', NO_REGISTRADO: 'Sin registro', PAREJA_EX_PAREJA: 'Pareja o expareja',
+  // Three columns share ~340px on phones, so node names are shortened there;
+  // the tooltip keeps the full source label.
+  const SHORT_COL2 = {
+    CONOCIDO_NO_FAMILIAR: 'Conocido', FAMILIA_ENSAMBLADA: 'Ensamblada', FAMILIA_EXTENDIDA: 'Extendida',
+    FAMILIA_NUCLEAR: 'Nuclear', FAMILIA_POLITICA: 'Política', FIGURAS_CUSTODIA: 'Custodia',
+    NO_REGISTRADO: 'Sin registro', PAREJA_EX_PAREJA: 'Pareja o ex',
   };
-  const AGGRESSOR_NAMES = {
-    'AGRESOR DESCONOCIDO': 'Desconocido', 'COMPANERO PERMANENTE': 'Compañero permanente',
-    'EX COMPANERO PERMANENTE': 'Excompañero permanente', 'CONOCIDO SIN NINGUN TRATO': 'Conocido sin ningún trato',
-    NO_REGISTRADO: 'Sin registro', TIO: 'Tío', CUNADO: 'Cuñado',
+  const SHORT_COL3 = {
+    'AGRESOR DESCONOCIDO': 'Desconocido', 'COMPANERO PERMANENTE': 'Compañero', 'EX COMPANERO PERMANENTE': 'Excompañero',
+    'CONOCIDO SIN NINGUN TRATO': 'Conocido sin trato', NO_REGISTRADO: 'Sin registro', TIO: 'Tío', CUNADO: 'Cuñado',
   };
-  const stripCol = id => id.replace(/^\d+__/, '');
   function sentenceCase(s) {
     const t = s.replace(/_/g, ' ').toLowerCase();
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
-  function ageParts(label) {
-    const m = /^(\d+) A (\d+) (.+)$/.exec(label);
-    if (m) return { order: +m[1], range: `${+m[1]}–${+m[2]} años`, stage: sentenceCase(m[3]) };
-    if (label.startsWith('MAS DE 60')) return { order: 60, range: 'Más de 60 años', stage: 'Adulto mayor' };
-    return { order: 99, range: sentenceCase(label), stage: '' };
+  function shortNodeLabel(id) {
+    const label = id.replace(/^\d+__/, '');
+    if (id.startsWith('1__')) {
+      const ages = /^(\d+) A (\d+)/.exec(label);
+      if (ages) return `${+ages[1]}–${+ages[2]} años`;
+      return label.startsWith('MAS DE 60') ? '60+ años' : sentenceCase(label);
+    }
+    return (id.startsWith('2__') ? SHORT_COL2 : SHORT_COL3)[label] ?? sentenceCase(label);
   }
-  const fmtPct = v => v.toLocaleString('es', { maximumFractionDigits: 1 }) + ' %';
-  function textOn(hex) {
-    const [r, g, b] = hexToRgb(hex).map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? CSS.ink : '#fff';
-  }
-
-  function buildAggressorSummary(scope, dsColors) {
-    const el = (tag, className, text) => {
-      const n = document.createElement(tag);
-      if (className) n.className = className;
-      if (text != null) n.textContent = text;
-      return n;
-    };
-    const last = id => (stripCol(id) === 'NO_REGISTRADO' ? 1 : 0); // "Sin registro" always closes a list
-    const byCases = (a, b) => last(a.id) - last(b.id) || b.n_cases - a.n_cases;
-    const column = c => scope.nodes.filter(n => n.column === c);
-    const dimColor = id => getNodeColor({ column: 2, label: stripCol(id) }, dsColors);
-    const dims = column(2).sort(byCases);
-    const root = el('div', 'agr');
-
-    root.appendChild(el('h5', 'agr-title', 'Quién agrede según la edad de la víctima'));
-    const legend = el('ul', 'agr-legend');
-    dims.forEach(d => {
-      const li = el('li', null, DIM_NAMES[d.label] ?? sentenceCase(d.label));
-      li.style.setProperty('--c', dimColor(d.id));
-      legend.appendChild(li);
-    });
-    root.appendChild(legend);
-
-    const ages = el('ul', 'agr-ages');
-    column(1).map(n => ({ ...n, ...ageParts(n.label) })).sort((a, b) => a.order - b.order).forEach(age => {
-      const parts = dims
-        .map(d => ({ d, link: scope.links.find(l => l.source === age.id && l.target === d.id) }))
-        .filter(p => p.link)
-        .map(p => ({ id: p.d.id, name: DIM_NAMES[p.d.label] ?? sentenceCase(p.d.label), pct: p.link.pct_within_ciclo }));
-      const li = el('li');
-      const head = el('div', 'agr-age');
-      head.append(el('strong', null, age.range), el('span', null, age.stage), el('span', 'agr-n', `${age.n_cases.toLocaleString('es')} casos`));
-      const bar = el('div', 'agr-bar');
-      bar.setAttribute('role', 'img');
-      bar.setAttribute('aria-label', parts.map(p => `${p.name}: ${fmtPct(p.pct)}`).join('; '));
-      parts.forEach(p => {
-        const seg = el('span', null, p.pct >= 12 ? `${Math.round(p.pct)} %` : '');
-        seg.style.cssText = `flex-grow:${p.pct};background:${dimColor(p.id)};color:${textOn(dimColor(p.id))}`;
-        bar.appendChild(seg);
-      });
-      const top = parts.filter(p => !last(p.id)).sort((a, b) => b.pct - a.pct)[0];
-      li.append(head, bar);
-      if (top) li.appendChild(el('p', 'agr-top', `Más frecuente: ${top.name.toLowerCase()}, ${fmtPct(top.pct)}`));
-      ages.appendChild(li);
-    });
-    root.appendChild(ages);
-
-    root.appendChild(el('h5', 'agr-title', 'Agresores más frecuentes'));
-    const rank = el('ol', 'agr-rank');
-    const people = column(3).sort(byCases);
-    const max = Math.max(...people.map(p => p.n_cases));
-    people.forEach(p => {
-      // An aggressor can hang from several dimensions; colour by the largest
-      const main = scope.links.filter(l => l.target === p.id).sort((a, b) => b.value - a.value)[0];
-      const li = el('li');
-      const track = el('span', 'agr-track');
-      const fill = el('span');
-      fill.style.cssText = `width:${p.n_cases / max * 100}%;background:${dimColor(main.source)}`;
-      track.appendChild(fill);
-      li.append(el('span', 'agr-name', AGGRESSOR_NAMES[p.label] ?? sentenceCase(p.label)), el('span', 'agr-n', p.n_cases.toLocaleString('es')), track);
-      rank.appendChild(li);
-    });
-    root.appendChild(rank);
-    return root;
+  function compactSankey(option) {
+    Object.assign(option.series[0], { left: 0, right: 112, top: 4, bottom: 4, nodeWidth: 10, nodeGap: 13 });
+    option.series[0].label = { ...option.series[0].label, fontSize: 11, distance: 4, formatter: p => shortNodeLabel(p.name) };
   }
 
   async function mountSankey() {
@@ -211,7 +144,7 @@
       const row = document.createElement('div');
       row.className = 'sankey-row';
 
-      function buildCol(dsKey) {
+      function buildCol(dsKey, badgeClass, badgeText) {
         const col = document.createElement('div');
         col.className = 'sankey-col';
         const header = document.createElement('div');
@@ -219,7 +152,11 @@
         const name = document.createElement('span');
         name.className = 'ds-name';
         name.textContent = DS_LABELS[dsKey];
+        const badge = document.createElement('span');
+        badge.className = 'ds-badge ' + badgeClass;
+        badge.textContent = badgeText;
         header.appendChild(name);
+        header.appendChild(badge);
 
         const colLabels = document.createElement('div');
         colLabels.className = 'col-labels';
@@ -239,41 +176,31 @@
         col.appendChild(header);
         col.appendChild(colLabels);
         col.appendChild(chartDiv);
-        col.appendChild(buildAggressorSummary(sub[dsKey].regional, viz[`${dsKey}_colors`]));
         col.appendChild(metaP);
         return { col, chartDiv, metaP };
       }
 
-      const ds3 = buildCol('ds3');
-      const ds4 = buildCol('ds4');
+      const ds3 = buildCol('ds3', 'badge-ds3', 'DS3 · seforense');
+      const ds4 = buildCol('ds4', 'badge-ds4', 'DS4 · forense');
       row.appendChild(ds3.col);
       row.appendChild(ds4.col);
       container.appendChild(row);
       clearPlaceholder(container);
 
-      [['ds3', ds3], ['ds4', ds4]].forEach(([key, col]) => {
-        const scope = sub[key].regional;
-        const shown = computeFlowSum(scope);
-        col.metaP.textContent = `Muestra ${shown.toLocaleString('es')} de ${scope.n_total.toLocaleString('es')} casos (${fmtPct(shown / scope.n_total * 100)}). Los porcentajes se calculan sobre los casos mostrados; se omiten las combinaciones menos frecuentes.`;
-      });
+      const chartDs3 = echarts.init(ds3.chartDiv);
+      const chartDs4 = echarts.init(ds4.chartDiv);
+      renderResponsive(chartDs3, () => buildSankeyOption(sub.ds3.regional, 'ds3', viz), { compact: compactSankey, height: 580 });
+      renderResponsive(chartDs4, () => buildSankeyOption(sub.ds4.regional, 'ds4', viz), { compact: compactSankey, height: 460 });
 
-      // The Sankeys are hidden on phones: create them only once they have a size
-      let charts = null;
-      const drawSankeys = () => {
-        if (isCompact()) return;
-        if (!charts) {
-          charts = [['ds3', ds3], ['ds4', ds4]].map(([key, col]) => {
-            const chart = echarts.init(col.chartDiv);
-            chart.setOption(buildSankeyOption(sub[key].regional, key, viz));
-            return chart;
-          });
-        }
-        charts.forEach(c => c.resize());
-      };
-      drawSankeys();
-      COMPACT_MQ.addEventListener('change', drawSankeys);
-      window.addEventListener('resize', drawSankeys);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawSankeys);
+      const flow3 = computeFlowSum(sub.ds3.regional);
+      const flow4 = computeFlowSum(sub.ds4.regional);
+      const pct3 = (flow3 / sub.ds3.regional.n_total * 100).toFixed(1);
+      const pct4 = (flow4 / sub.ds4.regional.n_total * 100).toFixed(1);
+      ds3.metaP.textContent = `${flow3.toLocaleString('es')} casos renderizados (${pct3}% del universo con agresor registrado · n_filtrable=${sub.ds3.regional.n_total.toLocaleString('es')}).`;
+      ds4.metaP.textContent = `${flow4.toLocaleString('es')} casos renderizados (${pct4}% del universo con agresor registrado · n_filtrable=${sub.ds4.regional.n_total.toLocaleString('es')}).`;
+
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { chartDs3.resize(); chartDs4.resize(); });
+      window.addEventListener('resize', () => { chartDs3.resize(); chartDs4.resize(); });
     } catch (err) {
       console.error('acto-4-sankey mount failed:', err);
     }
@@ -546,7 +473,7 @@
 
       const titlesData = sub.titles_es ?? {};
       const titlesConf = { ds4: copyCfg.ds4_title, ds3: copyCfg.ds3_title };
-      ds4Col.title.textContent = titlesData.ds4 || titlesConf.ds4 || 'Factor de la violencia intrafamiliar';
+      ds4Col.title.textContent = titlesData.ds4 || titlesConf.ds4 || 'DS4 — Factor (VIF forense)';
       const ds3Title = titlesData.ds3 || titlesConf.ds3;
       if (ds3Title) { ds3Col.title.textContent = ds3Title; } else { ds3Col.title.remove(); }
 
@@ -563,8 +490,8 @@
       const chartDS3 = echarts.init(ds3Col.chartEl);
       renderResponsive(chartDS3, () => factorOption(ds3Items, rampDs3), { height: 42 * ds3Items.length });
 
-      ds4Col.metaEl.textContent = `n = ${ds4Total.toLocaleString('es')} casos de violencia intrafamiliar, toda la región`;
-      ds3Col.metaEl.textContent = `n = ${ds3Total.toLocaleString('es')} casos de violencia sexual, toda la región`;
+      ds4Col.metaEl.textContent = `n = ${ds4Total.toLocaleString('es')} casos forenses DS4 — vista regional`;
+      ds3Col.metaEl.textContent = `n = ${ds3Total.toLocaleString('es')} casos forenses DS3 — vista regional`;
 
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { chartDS4.resize(); chartDS3.resize(); });
       window.addEventListener('resize', () => { chartDS4.resize(); chartDS3.resize(); });
@@ -657,7 +584,7 @@
       legend: { top: 0, left: 'left', itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 11 } },
       grid: { top: 60, left: '14%', right: '4%', bottom: 10, containLabel: true },
       xAxis: { type: 'value', min: 0, max: 100, axisLabel: { formatter: '{value}%', fontSize: 11 } },
-      yAxis: { type: 'category', data: ['Violencia intrafamiliar', 'Violencia sexual'], axisLabel: { fontSize: 11 } },
+      yAxis: { type: 'category', data: ['VIF (DS4)', 'Delito sexual (DS3)'], axisLabel: { fontSize: 11 } },
       series,
     };
   }
@@ -680,9 +607,9 @@
       const ethGrid = document.createElement('div');
       ethGrid.className = 'card-grid';
       [
-        { badge: 'Violencia sexual', value: sub.ds3_stats.pct_afro_narp_f, display_format: 'percent_1d', label_es: 'Afro-NARP (víctimas femeninas, sexual forense)' },
-        { badge: 'Violencia sexual', value: sub.ds3_stats.pct_indigena_f, display_format: 'percent_1d', label_es: 'Indígena (víctimas femeninas, sexual forense)' },
-        { badge: 'Violencia sexual', value: sub.ds3_stats.pct_sin_pertenencia_f, display_format: 'percent_1d', label_es: 'Sin pertenencia étnica declarada (víctimas femeninas, sexual forense)' },
+        { badge: 'DS3 — Sexual', value: sub.ds3_stats.pct_afro_narp_f, display_format: 'percent_1d', label_es: 'Afro-NARP (víctimas femeninas, sexual forense)' },
+        { badge: 'DS3 — Sexual', value: sub.ds3_stats.pct_indigena_f, display_format: 'percent_1d', label_es: 'Indígena (víctimas femeninas, sexual forense)' },
+        { badge: 'DS3 — Sexual', value: sub.ds3_stats.pct_sin_pertenencia_f, display_format: 'percent_1d', label_es: 'Sin pertenencia étnica declarada (víctimas femeninas, sexual forense)' },
       ].forEach(card => ethGrid.appendChild(renderIntersecCard(card, 'ethnicity')));
       container.appendChild(ethGrid);
 
@@ -702,11 +629,11 @@
       const findGrid = document.createElement('div');
       findGrid.className = 'card-grid';
       findGrid.appendChild(renderIntersecCard({
-        badge: 'Violencia intrafamiliar', value: sub.ds4_stats.pct_disability_f, display_format: 'percent_1d',
+        badge: 'DS4 — VIF', value: sub.ds4_stats.pct_disability_f, display_format: 'percent_1d',
         label_es: 'Con condición de discapacidad registrada (VIF forense)', n_base: sub.ds4_stats.n_base_f,
       }, 'finding'));
       findGrid.appendChild(renderIntersecCard({
-        badge: 'Violencia sexual', value: sub.ds3_stats.pct_disability_f, display_format: 'percent_1d',
+        badge: 'DS3 — Sexual', value: sub.ds3_stats.pct_disability_f, display_format: 'percent_1d',
         label_es: 'Con condición de discapacidad registrada (sexual forense)', n_base: sub.ds3_stats.n_base_f,
       }, 'finding'));
       container.appendChild(findGrid);
@@ -722,11 +649,8 @@
 
       const chart = echarts.init(chartDiv);
       renderResponsive(chart, () => buildEthnicityChartOption(sub.ethnicity_marginals.ds3, sub.ethnicity_marginals.ds4), {
-        compact: o => {
-          compactBars(o, { barWidth: 22, lift: 16, grid: { top: 92, right: 18, bottom: 28 } });
-          o.xAxis.interval = 50;
-        },
-        height: 270,
+        compact: o => compactBars(o, { barWidth: 22, lift: 16, grid: { top: 76, right: 18, bottom: 28 } }),
+        height: 250,
       });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => chart.resize());
       window.addEventListener('resize', () => chart.resize());
